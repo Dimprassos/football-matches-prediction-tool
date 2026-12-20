@@ -24,6 +24,7 @@ Run with:  streamlit run app.py
 from __future__ import annotations
 
 import csv
+import os
 import subprocess
 import sys
 import warnings
@@ -31,22 +32,28 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-import streamlit as st
+# pandas 3 keeps text columns in Arrow memory. Arrow's default allocator (mimalloc in
+# pyarrow 25) segfaults when Arrow is first loaded in a thread that later exits, which is
+# what Streamlit's per-rerun script threads do (seen on the evaluation page). The system
+# allocator does not; Arrow fixes its choice when it loads, so set it before pandas.
+os.environ.setdefault("ARROW_DEFAULT_MEMORY_POOL", "system")
 
-from src.config import CONTEXT_AWARE_CONFIG, FINAL_CONFIG, FOOTYNET_CONFIG, PLAYER_CONTEXT_CONFIG
-from src.player_context import (
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import streamlit as st  # noqa: E402
+
+from src.config import CONTEXT_AWARE_CONFIG, FINAL_CONFIG, FOOTYNET_CONFIG, PLAYER_CONTEXT_CONFIG  # noqa: E402
+from src.player_context import (  # noqa: E402
     build_player_strength_index,
     build_runtime_player_context,
     load_player_context_tables,
 )
-from src.predictor import (
+from src.predictor import (  # noqa: E402
     get_league_runtime_state,
     load_runtime_artifacts,
     predict_custom_match,
 )
-from src.team_names import normalize_team_name
+from src.team_names import normalize_team_name  # noqa: E402
 
 warnings.simplefilter("ignore")
 
@@ -54,6 +61,7 @@ ROOT = Path(__file__).resolve().parent
 RAW_DIR = ROOT / "data" / "raw"
 EXTERNAL_DIR = ROOT / "data" / "external"
 USER_FILE = "zz_user_added.csv"  # one per league; appended rows the loader auto-merges
+MIN_SEASON_CLUBS = 16  # these leagues field 18-20 clubs; a season with fewer is partial
 CANONICAL_EXP = FINAL_CONFIG.experiment_name
 FOOTYNET_CKPT = ROOT / "artifacts" / "footynet_deep.pt"  # trained by scripts/train_footynet.py
 
@@ -693,19 +701,24 @@ def dataset_summary(token: str, lang: str) -> pd.DataFrame:
 @st.cache_data(show_spinner=False)
 def league_teams(league: str, token: str, current_only: bool = True) -> list[str]:
     """Team names for a league. By default only the *current season's* clubs
-    (the raw CSVs span ~2012-now, so the full set includes long-relegated teams)."""
+    (the raw CSVs span ~2012-now, so the full set includes long-relegated teams).
+
+    The current season is the latest one in which a full league played, not the season
+    of the latest date: a few matches the user adds for the next season must not shrink
+    the list to their clubs (or, below 6 clubs, widen it to every club since 2012).
+    Clubs that only appear after that season, e.g. a newly promoted side, are kept."""
     from src.data_processing import load_league_data
 
     df = load_league_data(league)
     if current_only:
         d = pd.to_datetime(df["date"])
-        last = d.max()
-        # a European season runs Aug->May; start it on 1 July of the season's first year
-        season_start = pd.Timestamp(year=last.year if last.month >= 7 else last.year - 1, month=7, day=1)
-        recent = df[d >= season_start]
-        teams = sorted(set(recent["home_team"]) | set(recent["away_team"]))
-        if len(teams) >= 6:  # guard against an empty/partial latest season
-            return teams
+        # a European season runs Aug->May; label each match by the year of its 1 July start
+        season = d.dt.year - (d.dt.month < 7).astype(int)
+        clubs = {s: set(g["home_team"]) | set(g["away_team"]) for s, g in df.groupby(season)}
+        full = [s for s, c in clubs.items() if len(c) >= MIN_SEASON_CLUBS]
+        if full:
+            current = max(full)
+            return sorted(set().union(*(c for s, c in clubs.items() if s >= current)))
     return sorted(set(df["home_team"]) | set(df["away_team"]))
 
 
@@ -1222,7 +1235,9 @@ def page_evaluation():
     highlight = [col_labels[k] for k in ("logloss", "brier", "ece") if col_labels[k] in show.columns]
     styler = show.style.format(fmt)
     if highlight:
-        styler = styler.highlight_min(subset=highlight, color="#1b5e20")
+        # Light fill with dark-green bold text: readable in both the light and the dark theme.
+        styler = styler.highlight_min(subset=highlight,
+                                      props="background-color: #c8e6c9; color: #1b5e20; font-weight: 600")
     st.dataframe(styler, hide_index=True, width="stretch")
 
     st.caption(t("eval_note"))
@@ -1274,7 +1289,8 @@ def page_train():
     if st.button(t("retrain_button"), type="primary"):
         log_box = st.empty()
         lines: list[str] = []
-        cmd = [sys.executable, str(ROOT / "scripts" / "retrain_runner.py"),
+        # -u: unbuffered, so the log reaches the page line by line rather than in 8 KB blocks.
+        cmd = [sys.executable, "-u", str(ROOT / "scripts" / "retrain_runner.py"),
                "--experiment", "user_retrain", "--reset"]
         with st.spinner(t("retrain_spinner")):
             proc = subprocess.Popen(
