@@ -390,9 +390,9 @@ def run_audit(season_start: int, output_dir: Path = Path("artifacts")) -> pd.Dat
             "profit": float(profit),
             "avg_odds": float(avg_odds),
             "paper_basis": (
-                "paper7_closing_market_benchmark_not_bettable"
+                "langsi2025_closing_market_benchmark_not_bettable"
                 if model_name == "closing_market"
-                else "paper7_opening_market_benchmark"
+                else "langsi2025_opening_market_benchmark"
             ),
         })
 
@@ -427,7 +427,7 @@ def run_audit(season_start: int, output_dir: Path = Path("artifacts")) -> pd.Dat
                 "roi": float(roi),
                 "profit": float(profit),
                 "avg_odds": float(avg_odds),
-                "paper_basis": "paper7_public_features_paper1_form_fatigue",
+                "paper_basis": "langsi2025_public_features_wong2025_form_fatigue",
             })
 
     out = pd.DataFrame(rows)
@@ -466,9 +466,9 @@ def run_audit(season_start: int, output_dir: Path = Path("artifacts")) -> pd.Dat
             "Purpose: quick, non-retuned audit based on the papers before changing the main pipeline.",
             "",
             "Paper basis:",
-            "- paper7: time-based 1X2 evaluation, market benchmark, draw difficulty, value betting as secondary diagnostic.",
-            "- paper1: form, fatigue/rest, momentum-style pre-match features.",
-            "- paper2/paper3: richer event/spatial features are useful, but not available in the current free dataset.",
+            "- Langsi (2025): time-based 1X2 evaluation, market benchmark, draw difficulty, value betting as secondary diagnostic.",
+            "- Wong et al. (2025): form, fatigue/rest, momentum-style pre-match features.",
+            "- Hassard & Kerr (2024), Punpruksa (2025): richer event/spatial features are useful, but not available in the current free dataset.",
             "",
             f"Opening market logloss: {opening['logloss']}",
             f"Best audit row: {best['model']} / {best['feature_set']} / logloss {best['logloss']}",

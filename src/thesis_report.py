@@ -218,10 +218,10 @@ def build_report(artifacts_dir: Path, experiment_name: str) -> tuple[str, pd.Dat
         "",
         "This summary follows the literature-driven setup used in the project:",
         "",
-        "- paper7: time-based 1X2 evaluation, market benchmark, draw difficulty, and ROI as a secondary diagnostic.",
-        "- paper1: public pre-match form, rest/fatigue, momentum, and contextual features.",
-        "- paper2 and paper3: richer event/spatial/player data can improve performance, but those data are not present in the current football-data dataset.",
-        "- paper8: very high reported accuracy is treated as non-comparable unless leakage/target/split assumptions are clear.",
+        "- Langsi (2025): time-based 1X2 evaluation, market benchmark, draw difficulty, and ROI as a secondary diagnostic.",
+        "- Wong et al. (2025): public pre-match form, rest/fatigue, momentum, and contextual features.",
+        "- Hassard & Kerr (2024) and Punpruksa (2025): richer event/spatial/player data can improve performance, but those data are not present in the current football-data dataset.",
+        "- Feng (2024): very high reported accuracy is treated as non-comparable unless leakage/target/split assumptions are clear.",
         "",
         "The deployable betting benchmark is the opening market. Closing market is used only as a non-bettable reference.",
         "",
@@ -251,7 +251,7 @@ def build_report(artifacts_dir: Path, experiment_name: str) -> tuple[str, pd.Dat
         "",
         "## Draw Tradeoff",
         "",
-        "Balanced models can predict more draws, but this comes with worse logloss/calibration. This matches the draw difficulty discussed in paper7.",
+        "Balanced models can predict more draws, but this comes with worse logloss/calibration. This matches the draw difficulty discussed by Langsi (2025).",
         "",
         _markdown_table(
             _draw_tradeoff_rows(model_summary),
@@ -285,7 +285,7 @@ def build_report(artifacts_dir: Path, experiment_name: str) -> tuple[str, pd.Dat
         "",
         "## Thesis Interpretation",
         "",
-        "The current results support a realistic negative finding rather than a profitable-bot claim. With public pre-match data and opening odds, ML models mostly learn the market and do not consistently improve logloss/Brier/ROI. Rolling defensive features and class balancing can change class behavior, especially draw recall, but they do not create a stable probability edge. Stronger performance likely requires richer event, spatial, lineup, or player-level data, consistent with paper2 and paper3.",
+        "The current results support a realistic negative finding rather than a profitable-bot claim. With public pre-match data and opening odds, ML models mostly learn the market and do not consistently improve logloss/Brier/ROI. Rolling defensive features and class balancing can change class behavior, especially draw recall, but they do not create a stable probability edge. Stronger performance likely requires richer event, spatial, lineup, or player-level data, consistent with Hassard & Kerr (2024) and Punpruksa (2025).",
         "",
     ]
 
