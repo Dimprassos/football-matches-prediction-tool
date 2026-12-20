@@ -26,14 +26,3 @@ data/external/understat_match_cache/
 
 # Reference literature PDFs (kept local, not versioned).
 papers/
-
-# Internal AI-workflow / planning files (not part of the deliverable).
-.agent/
-.agents/
-.claude/
-.codex/
-CLAUDE.md
-docs/
-SKILLS/
-CHANGELOG.md
-plan.md
